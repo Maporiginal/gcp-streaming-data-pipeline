@@ -1,0 +1,39 @@
+swagger: '2.0'
+info:
+  title: Transacoes Lab
+  version: '1.0'
+schemes: [https]
+securityDefinitions:
+  firebase:
+    type: oauth2
+    flow: implicit
+    authorizationUrl: ''
+    x-google-issuer: https://securetoken.google.com/${FIREBASE_PROJECT_ID}
+    x-google-jwks_uri: https://www.googleapis.com/service_accounts/v1/metadata/x509/securetoken@system.gserviceaccount.com
+    x-google-audiences: ${FIREBASE_PROJECT_ID}
+security:
+  - firebase: []
+x-google-backend:
+  address: ${CLOUD_RUN_URL}
+  path_translation: APPEND_PATH_TO_ADDRESS
+paths:
+  /me:
+    get:
+      operationId: usuarioAtual
+      responses:
+        '200': {description: Usuario autenticado}
+    options:
+      operationId: preflightMe
+      security: []
+      responses:
+        '200': {description: Preflight CORS}
+  /jobs:
+    post:
+      operationId: criarJob
+      responses:
+        '200': {description: Publicacao confirmada}
+    options:
+      operationId: preflightJobs
+      security: []
+      responses:
+        '200': {description: Preflight CORS}

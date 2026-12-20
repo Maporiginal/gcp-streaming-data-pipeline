@@ -1,0 +1,204 @@
+
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Fluxo | Laboratório de Dados</title>
+    <style>
+        * { box-sizing: border-box; }
+        [hidden] { display: none !important; }
+        body {
+            margin: 0;
+            background: #f2f4f7;
+            color: #17263d;
+            font-family: Arial, sans-serif;
+            line-height: 1.5;
+        }
+        .barra { background: #153c83; border-bottom: 4px solid #ee7818; }
+        .barra-conteudo {
+            max-width: 1040px;
+            margin: auto;
+            padding: 20px 28px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 16px;
+        }
+        .marca { display: flex; align-items: center; gap: 12px; color: white; }
+        .simbolo {
+            display: grid;
+            place-items: center;
+            width: 42px;
+            height: 42px;
+            border-radius: 8px;
+            background: #f58220;
+            color: white;
+            font-size: 23px;
+            font-weight: bold;
+        }
+        .marca strong { display: block; font-size: 20px; line-height: 1.2; }
+        .marca span { display: block; color: #d9e5f7; font-size: 12px; }
+        .ambiente { color: #d9e5f7; font-size: 13px; }
+        main { max-width: 1040px; margin: 0 auto; padding: 40px 28px 64px; }
+        .cabecalho { padding-bottom: 24px; border-bottom: 1px solid #dce2ea; }
+        .identificador { color: #b9560c; font-size: 12px; font-weight: bold; text-transform: uppercase; }
+        h1 { margin: 8px 0; color: #153c83; font-size: 30px; line-height: 1.2; }
+        .subtitulo { margin: 0; color: #647287; font-size: 14px; }
+        .conta { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; padding: 24px 0; }
+        #usuario { margin: 0; color: #485a70; font-size: 14px; overflow-wrap: anywhere; }
+        button {
+            border: 0;
+            border-radius: 6px;
+            padding: 12px 18px;
+            background: #153c83;
+            color: white;
+            font: inherit;
+            font-size: 14px;
+            font-weight: bold;
+            cursor: pointer;
+        }
+        button:hover { background: #0e2d63; }
+        button:focus-visible, input:focus-visible { outline: 3px solid #ffb26b; outline-offset: 2px; }
+        #sair { background: white; color: #153c83; border: 1px solid #c5d0de; }
+        #aplicacao { border-top: 1px solid #dce2ea; padding-top: 24px; }
+        .secao-titulo { margin: 0 0 4px; font-size: 20px; color: #17365f; }
+        .secao-descricao { margin: 0 0 20px; color: #647287; font-size: 14px; }
+        .formulario { display: flex; align-items: end; gap: 12px; flex-wrap: wrap; }
+        .campo { display: grid; gap: 6px; }
+        label { font-size: 13px; font-weight: bold; color: #384b64; }
+        input { width: 180px; height: 46px; border: 1px solid #b9c5d4; border-radius: 6px; background: white; padding: 10px 12px; color: #17263d; font: inherit; }
+        .acao-principal { min-height: 46px; background: #e77312; }
+        .acao-principal:hover { background: #bd5909; }
+        .resultado-titulo { margin: 34px 0 10px; font-size: 16px; color: #17365f; }
+        pre {
+            margin: 0;
+            padding: 18px;
+            border: 1px solid #dce2ea;
+            border-left: 4px solid #ee7818;
+            border-radius: 4px;
+            background: white;
+            color: #33475e;
+            font-size: 13px;
+            white-space: pre-wrap;
+            overflow-wrap: anywhere;
+        }
+        @media (max-width: 520px) {
+            .barra-conteudo, main { padding-left: 18px; padding-right: 18px; }
+            .ambiente { display: none; }
+            h1 { font-size: 24px; }
+            .formulario, .campo, input, .acao-principal { width: 100%; }
+        }
+    </style>
+</head>
+<body>
+    <header class="barra">
+        <div class="barra-conteudo">
+            <div class="marca"><div class="simbolo" aria-hidden="true">F</div><div><strong>fluxo</strong><span>laboratório de dados</span></div></div>
+            <span class="ambiente">Ambiente de testes</span>
+        </div>
+    </header>
+    <main>
+        <div class="cabecalho">
+            <span class="identificador">Laboratório de engenharia de dados</span>
+            <h1>Transações em streaming</h1>
+            <p class="subtitulo">Pub/Sub · Apache Beam · Dataflow · BigQuery · PostgreSQL</p>
+        </div>
+        <section class="conta" aria-label="Conta">
+            <button id="entrar">Entrar com Google</button>
+            <button id="sair" hidden>Sair</button>
+            <p id="usuario" role="status">Faça login para continuar.</p>
+        </section>
+        <section id="aplicacao" hidden>
+            <h2 class="secao-titulo">Gerar transações</h2>
+            <div class="formulario">
+                <div class="campo">
+                    <label for="quantity">Quantidade de registros</label>
+                    <input type="number" id="quantity" value="50" min="1" max="1000">
+                </div>
+                <button class="acao-principal" onclick="enviarJob()">Processar</button>
+            </div>
+            <h3 class="resultado-titulo">Resultado</h3>
+            <pre id="resultado" role="status">Nenhuma execução iniciada.</pre>
+        </section>
+    </main>
+
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-app.js";
+        import { getAuth, GoogleAuthProvider, signInWithPopup, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-auth.js";
+
+        const config = await (await fetch('/firebase-config')).json();
+        const autenticacao = getAuth(initializeApp(config));
+        const usuario = document.getElementById('usuario');
+        const provedorGoogle = new GoogleAuthProvider();
+        provedorGoogle.setCustomParameters({ prompt: 'select_account' });
+
+        document.getElementById('entrar').onclick = () => signInWithPopup(autenticacao, provedorGoogle).catch(erro => usuario.textContent = erro.message);
+        document.getElementById('sair').onclick = () => signOut(autenticacao);
+        onAuthStateChanged(autenticacao, async conta => {
+            document.getElementById('aplicacao').hidden = true;
+            document.getElementById('sair').hidden = conta === null;
+            document.getElementById('entrar').hidden = conta !== null;
+            if (conta === null) { usuario.textContent = 'Faça login para continuar.'; return; }
+            try {
+                const resposta = await fetch(config.gatewayUrl + '/me', {headers: {Authorization: `Bearer ${await conta.getIdToken()}`}});
+                if (!resposta.ok) {
+                    const conteudoErro = await resposta.text();
+                    let mensagemErro = conteudoErro;
+                    try {
+                        const erroApi = JSON.parse(conteudoErro);
+                        if (erroApi.detail) mensagemErro = erroApi.detail;
+                    } catch (erroLeitura) {
+                        mensagemErro = 'O backend retornou um erro ao validar o acesso.';
+                    }
+                    throw new Error(mensagemErro || 'Não foi possível validar o acesso.');
+                }
+                usuario.textContent = `Conectado: ${conta.email}`;
+                document.getElementById('aplicacao').hidden = false;
+            } catch (erro) {
+                usuario.textContent = `Conta Google ${conta.email}: ${erro.message}. Para usar outro e-mail, clique em Sair e depois em Entrar com Google.`;
+            }
+        });
+
+        window.enviarJob = async function enviarJob() {
+            const quantity = Number(
+                document.getElementById("quantity").value
+            );
+
+            const resultado = document.getElementById("resultado");
+
+            if (quantity < 1 || quantity > 1000) {
+                resultado.textContent = "Quantidade inválida.";
+                return;
+            }
+
+            resultado.textContent = "Enviando solicitação...";
+
+            try {
+                const response = await fetch(config.gatewayUrl + "/jobs", {
+                    method: "POST",
+                    headers: {
+                        "Content-Type": "application/json",
+                        "Authorization": `Bearer ${await autenticacao.currentUser.getIdToken()}`
+                    },
+                    body: JSON.stringify({ quantity })
+                });
+
+                const data = await response.json();
+
+                if (!response.ok) {
+                    resultado.textContent = JSON.stringify(data, null, 2);
+                    return;
+                }
+
+                resultado.textContent =
+                    JSON.stringify(data, null, 2);
+
+            } catch (error) {
+                resultado.textContent = error.message;
+            }
+        }
+    </script>
+
+</body>
+</html>

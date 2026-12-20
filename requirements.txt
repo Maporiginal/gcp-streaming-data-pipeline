@@ -1,0 +1,5 @@
+fastapi
+google-auth
+google-cloud-pubsub==2.34.0
+protobuf>=5,<6
+uvicorn[standard]

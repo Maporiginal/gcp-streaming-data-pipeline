@@ -1,0 +1,2 @@
+apache-beam[gcp]==2.69.0
+cloud-sql-python-connector[pg8000]>=1.18,<2
